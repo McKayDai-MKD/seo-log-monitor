@@ -10,6 +10,22 @@
 3. 浏览器打开 http://localhost:8080
 ```
 
+![总览](docs/screenshot-overview.png)
+
+**爬虫明细**（按类别分组，每组说明该类爬虫的含义与应对策略）：
+
+![爬虫明细](docs/screenshot-bots.png)
+
+**异常告警**（伪装爬虫 / 高频 404 自动识别）：
+
+![异常告警](docs/screenshot-alerts.png)
+
+## 下载
+
+到 [Releases](https://gitee.com/daibinhua/seo-log-monitor/releases) 页面下载单个可执行文件（当前提供 Windows x64），无需安装任何依赖。
+
+Linux / macOS 用户请自行编译（见下节），或等待后续版本的对应平台构建。
+
 ## 为什么是它
 
 | | CrawlSEO 等面板方案 | seo-log-monitor |
@@ -28,7 +44,8 @@
   - 爬虫明细：每个爬虫的请求量、覆盖 URL 数、状态码分布
   - 页面与链接：链接热度排行、URL 分组 × 24 小时抓取热力图
   - 异常告警：伪装爬虫检测（自称 Googlebot 但 404 占比异常）、高频 404
-- **实时监控**：tail 模式每 5 秒增量解析，dashboard 自动刷新
+- **时间范围筛选**：今日 / 7 天 / 30 天 / 全部，作用于所有页面（含异常检测）
+- **实时监控**：tail 模式每 5 秒增量解析，dashboard 每 10 秒自动刷新，无需手动刷新页面
 
 ## 隐私
 
@@ -56,9 +73,8 @@ CDN 后面（如 Cloudflare）拿不到源站日志？先通过 Cloudflare Logpu
 ## 路线图
 
 - [ ] 从 nginx.conf 自动提取 `log_format`，任意自定义格式零配置支持
-- [ ] YAML 自定义格式规则（格式字符串 → 正则）
+- [ ] YAML 自定义格式规则（格式字符串 → 正则）/ 外部指纹规则文件（新爬虫免重编译）
 - [ ] Googlebot 反向 DNS 验证（官方推荐的真伪判定）
-- [ ] 时间范围筛选（今日 / 7 天 / 30 天）
 - [ ] 抓取频率突增告警、Webhook 通知
 - [ ] gz 历史日志一次性分析
 - [ ] 可选 MCP Server（在 AI 助手里直接问"昨天哪些页面被爬得最多"）
