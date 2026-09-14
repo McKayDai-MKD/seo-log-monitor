@@ -1,0 +1,25 @@
+[package]
+name = "seo-log-monitor"
+version = "0.1.0"
+edition = "2021"
+description = "Self-hosted crawler access monitor: who crawled which URLs, when. Single binary, no database."
+license = "MIT"
+repository = "https://gitee.com/mk-service/seo-log-monitor"
+keywords = ["seo", "nginx", "crawler", "log-analyzer", "dashboard"]
+categories = ["command-line-utilities", "web-programming"]
+
+[dependencies]
+axum = "0.7"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "signal", "fs", "io-util"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+chrono = "0.4"
+clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
+rust-embed = "8"
+mime_guess = "2"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>seo-log-monitor — 爬虫访问监控</title>
+<script src="/vendor/echarts.min.js"></script>
+<style>
+  :root{
+    --bg-primary:#ffffff; --bg-secondary:#F6F5F1; --bg-tertiary:#FAF9F6;
+    --text-primary:#26251F; --text-secondary:#5F5E5A; --text-tertiary:#888780;
+    --border:#E5E3DC;
+    --info-bg:#E6F1FB; --info:#185FA5;
+    --success:#3B6D11; --success-bg:#EAF3DE;
+    --warn:#854F0B; --warn-bg:#FAEEDA;
+    --danger:#A32D2D; --danger-bg:#FCEBEB;
+    --teal:#1D9E75; --teal-bg:#E1F5EE; --blue:#185FA5; --blue-bg:#E6F1FB;
+    --amber:#854F0B; --gray:#888780; --gray-bg:#F1EFE8;
+    --radius:12px; --radius-sm:8px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg-tertiary);color:var(--text-primary);font-size:13px;line-height:1.6;}
+  .frame{display:flex;min-height:100vh;max-width:1280px;margin:0 auto;background:var(--bg-primary);border-left:1px solid var(--border);border-right:1px solid var(--border);}
+  aside{width:180px;flex-shrink:0;border-right:1px solid var(--border);background:var(--bg-secondary);padding:16px 12px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;}
+  .logo{display:flex;align-items:center;gap:8px;padding:4px 8px 16px;}
+  .logo-mark{width:26px;height:26px;border-radius:7px;background:var(--info-bg);color:var(--info);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;}
+  .logo-name{font-size:13px;font-weight:500;}
+  .nav-item{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:var(--radius-sm);font-size:13px;color:var(--text-secondary);cursor:pointer;}
+  .nav-item:hover{background:rgba(0,0,0,.04);}
+  .nav-item.active{background:var(--info-bg);color:var(--info);font-weight:500;}
+  .nav-ico{width:14px;height:2px;border-radius:1px;background:currentColor;flex-shrink:0;}
+  .badge{margin-left:auto;background:var(--danger-bg);color:var(--danger);font-size:11px;border-radius:8px;padding:0 6px;line-height:16px;display:none;}
+  .nav-bottom{margin-top:auto;}
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;}
+  header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border);}
+  .page-title{font-size:15px;font-weight:500;}
+  .range-seg{display:flex;background:var(--bg-secondary);border-radius:8px;padding:2px;gap:2px;margin-left:auto;}
+  .range-seg span{padding:3px 10px;border-radius:6px;font-size:12px;color:var(--text-secondary);cursor:pointer;user-select:none;}
+  .range-seg span:hover{color:var(--text-primary);}
+  .range-seg span.on{background:var(--bg-primary);color:var(--info);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.08);}
+  .live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);background:var(--bg-secondary);border-radius:var(--radius-sm);padding:5px 10px;}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+  .dot.g{background:#5B9E3D;} .dot.r{background:#C74E4E;} .dot.a{background:#D89A3A;}
+  main{padding:16px 20px;display:flex;flex-direction:column;gap:12px;flex:1;}
+  .card{background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+  .card-title{font-size:13px;font-weight:500;margin-bottom:10px;}
+  .metric{background:var(--bg-secondary);border-radius:var(--radius-sm);padding:12px 14px;}
+  .metric .label{font-size:12px;color:var(--text-secondary);}
+  .metric .num{font-size:24px;font-weight:500;margin:2px 0;}
+  .metric .sub{font-size:12px;color:var(--text-tertiary);}
+  .sub.up{color:var(--success);} .sub.bad{color:var(--danger);}
+  .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+  .grid2-57{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th{text-align:left;color:var(--text-tertiary);font-weight:400;padding:6px 8px;border-bottom:1px solid var(--border);}
+  td{padding:7px 8px;border-bottom:1px solid var(--border);}
+  tr:last-child td{border-bottom:none;}
+  td.mono,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;}
+  td.r,th.r{text-align:right;color:var(--text-secondary);}
+  .bot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;}
+  .cat-group{margin-bottom:16px;}
+  .cat-group:last-child{margin-bottom:0;}
+  .cat-head{display:flex;align-items:baseline;gap:10px;padding:10px 2px 8px;border-bottom:1px solid var(--border);margin-bottom:10px;}
+  .cat-ico{width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;align-self:center;flex-shrink:0;}
+  .cat-name{font-size:13px;font-weight:500;flex-shrink:0;}
+  .cat-desc{font-size:12px;color:var(--text-tertiary);flex:1;min-width:0;}
+  .cat-num{font-size:12px;color:var(--text-secondary);flex-shrink:0;}
+  .cat-tip{font-size:12px;color:var(--text-tertiary);background:var(--bg-secondary);border-radius:var(--radius-sm);padding:8px 12px;margin-bottom:12px;line-height:1.7;}
+  .bot-card{border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+  .bot-card.fake{border-color:#E5B4B4;}
+  .bot-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .bot-ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex-shrink:0;}
+  .bot-name{font-size:13px;font-weight:500;}
+  .bot-tag{font-size:11px;border-radius:6px;padding:1px 6px;margin-left:auto;white-space:nowrap;}
+  .tag-se{background:var(--teal-bg);color:#0F6E56;} .tag-ai{background:var(--warn-bg);color:var(--warn);}
+  .tag-tool{background:var(--info-bg);color:var(--info);} .tag-social,.tag-other{background:var(--gray-bg);color:var(--text-secondary);}
+  .tag-fake{background:var(--danger-bg);color:var(--danger);}
+  .bot-stats{display:flex;gap:16px;font-size:12px;color:var(--text-secondary);margin-bottom:8px;}
+  .bot-stats b{display:block;color:var(--text-primary);font-size:14px;font-weight:500;}
+  .codebar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:2px;}
+  .codebar>div{height:100%;}
+  .codelegend{display:flex;gap:10px;font-size:11px;color:var(--text-tertiary);margin-top:4px;}
+  .alert{display:flex;gap:10px;padding:12px 14px;border:1px solid var(--border);border-left:3px solid var(--danger);border-radius:var(--radius-sm);margin-bottom:10px;align-items:flex-start;}
+  .alert.medium{border-left-color:#D89A3A;}
+  .alert .t{font-weight:500;}
+  .alert .d{color:var(--text-secondary);}
+  .field{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+  .field:last-child{border-bottom:none;}
+  .field label{width:120px;flex-shrink:0;font-weight:500;padding-top:4px;}
+  .field .val{font-family:ui-monospace,Consolas,monospace;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;word-break:break-all;}
+  .ok-pill{font-size:11px;background:var(--success-bg);color:var(--success);border-radius:6px;padding:2px 8px;margin-left:8px;}
+  .heat{display:grid;gap:3px;font-size:10px;color:var(--text-tertiary);}
+  .heat .lab{display:flex;align-items:center;overflow:hidden;white-space:nowrap;}
+  .heat .cell{aspect-ratio:1.6;border-radius:3px;}
+  footer{border-top:1px solid var(--border);padding:14px 20px;text-align:center;font-size:12px;color:var(--text-tertiary);}
+  footer a{color:var(--text-secondary);text-decoration:none;border-bottom:1px dotted var(--border-strong);}
+  .page{display:none;} .page.on{display:flex;}
+  .hint{font-size:12px;color:var(--text-tertiary);}
+  #empty{display:none;padding:40px;text-align:center;color:var(--text-tertiary);}
+</style>
+</head>
+<body>
+<div class="frame">
+  <aside>
+    <div class="logo"><div class="logo-mark">SL</div><div class="logo-name">seo-log-monitor</div></div>
+    <div class="nav-item active" data-p="p1"><span class="nav-ico"></span>总览</div>
+    <div class="nav-item" data-p="p2"><span class="nav-ico"></span>爬虫明细</div>
+    <div class="nav-item" data-p="p3"><span class="nav-ico"></span>页面与链接</div>
+    <div class="nav-item" data-p="p4"><span class="nav-ico"></span>异常告警<span class="badge" id="alert-badge"></span></div>
+    <div class="nav-bottom"><div class="nav-item" data-p="p5"><span class="nav-ico"></span>设置</div></div>
+  </aside>
+  <div class="main">
+    <header>
+      <div class="page-title" id="pt">总览</div>
+      <div class="range-seg" id="range-seg" title="时间范围：作用于所有页面的统计口径">
+        <span data-r="today">今日</span><span data-r="7d">7 天</span><span data-r="30d">30 天</span><span data-r="all" class="on">全部</span>
+      </div>
+      <div class="live"><span class="dot g" id="live-dot"></span><span id="live-text">加载中…</span></div>
+    </header>
+
+    <div id="empty">尚未解析到任何记录，请确认 --log 指向的访问日志文件包含有效内容。</div>
+
+    <main class="page on" id="p1">
+      <div class="grid4">
+        <div class="metric"><div class="label">爬虫请求（周期内）</div><div class="num" id="m-req">–</div><div class="sub" id="m-total"></div></div>
+        <div class="metric"><div class="label">活跃爬虫种类</div><div class="num" id="m-bots">–</div><div class="sub" id="m-bots-sub"></div></div>
+        <div class="metric"><div class="label">被抓取 URL 数</div><div class="num" id="m-urls">–</div><div class="sub" id="m-urls-sub"></div></div>
+        <div class="metric"><div class="label">异常事件</div><div class="num" id="m-anom" style="color:var(--danger)">–</div><div class="sub" id="m-anom-sub"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">爬虫访问趋势（按小时 · 分类堆叠）<div class="hint" style="font-weight:400;display:inline;margin-left:8px">每小时各类爬虫的抓取量，堆叠显示、颜色对应类别；鼠标悬停可看该小时的分类明细</div></div>
+        <div id="chart-trend" style="height:240px;"></div>
+        <div class="hint">类别口径与「爬虫明细」页一致：搜索引擎＝负责收录的官方爬虫；AI 训练＝GPTBot 等语料采集器；AI 引用＝OAI-SearchBot 等 AI 搜索实时抓取；SEO 工具＝Ahrefs 等第三方分析工具；其他爬虫＝未识别或小众引擎。人类访问不计入本图。</div>
+      </div>
+      <div class="grid2-57">
+        <div class="card">
+          <div class="card-title">爬虫构成<div class="hint" style="font-weight:400;display:inline;margin-left:8px">按请求量占比，取前 8 个爬虫</div></div>
+          <div id="chart-share" style="height:220px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">被爬最多的页面 Top 10<div class="hint" style="font-weight:400;display:inline;margin-left:8px">「主要来源」指抓取该页面次数最多的爬虫</div></div>
+          <table id="top-urls"></table>
+        </div>
+      </div>
+      <div class="card" id="anom-strip" style="display:none;border-left:3px solid var(--danger);">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="dot r"></span><span style="font-weight:500;">异常提醒</span>
+          <span style="color:var(--text-secondary)" id="anom-strip-text"></span>
+          <span style="margin-left:auto;font-size:12px;color:var(--info);cursor:pointer;" onclick="go('p4')">查看详情 →</span>
+        </div>
+      </div>
+    </main>
+
+    <main class="page" id="p2">
+      <div class="cat-tip"><b>爬虫明细按类别分组。</b>每个类别下逐个列出识别到的爬虫，展示请求量 / 覆盖 URL / 最近抓取 / 状态码分布（状态码条：绿色 2xx 成功、红色 4xx 找不到页面、橙色其他）。若某个"搜索引擎"爬虫的 4xx 占比异常高，请到「异常告警」页查看伪装判定详情。</div>
+      <div id="bot-groups"></div>
+    </main>
+
+    <main class="page" id="p3">
+      <div class="card">
+        <div class="card-title">链接热度排行（前 200）<div class="hint" style="font-weight:400;display:inline;margin-left:8px">按被爬虫抓取的总次数排序；404 列红色表示爬虫频繁抓取不存在的页面（多为已删除或改链），建议及时处理</div></div>
+        <table id="url-table"></table>
+      </div>
+      <div class="card">
+        <div class="card-title">抓取热力图（URL 分组 × 24 小时）<div class="hint" style="font-weight:400;display:inline;margin-left:8px">颜色越深表示该时段抓取越集中；横轴为 0–23 时（服务器时区），鼠标悬停查看具体次数</div></div>
+        <div class="heat" id="heat"></div>
+      </div>
+    </main>
+
+    <main class="page" id="p4">
+      <div class="hint" style="margin-bottom:12px;line-height:1.7"><b>事件类型说明：</b><b>身份伪装</b>＝某 IP 自称主流搜索引擎爬虫（如 Googlebot），但行为特征不符（大量 404 / 高频访问），通常是恶意采集或扫描；<b>高频 404</b>＝短时间内集中请求大量不存在的页面。红点为高风险、橙点为中风险，建议优先处理高风险。</div>
+      <div class="card" id="alert-list"></div>
+    </main>
+
+    <main class="page" id="p5">
+      <div class="card">
+        <div class="card-title">日志源</div>
+        <div class="field"><label>日志路径</label><div><span class="val" id="s-file"></span></div></div>
+        <div class="field"><label>日志格式</label><div><span class="val" id="s-fmt"></span><span class="ok-pill">自动识别成功</span><div class="hint" style="margin-top:4px">当前版本支持：Nginx combined / common / JSON lines；nginx.conf 自动提取与自定义格式在路线图中</div></div></div>
+        <div class="field"><label>监控模式</label><div><span class="val" id="s-mode"></span></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">解析状态</div>
+        <div class="field"><label>已解析条数</label><div><span class="val" id="s-entries"></span></div></div>
+        <div class="field"><label>解析失败</label><div><span class="val" id="s-errors"></span></div></div>
+        <div class="field"><label>读取位置</label><div><span class="val" id="s-offset"></span></div></div>
+      </div>
+    </main>
+
+    <footer>Powered by <b>MK Service</b> · <a href="mailto:mckay@mk-service.cn">mckay@mk-service.cn</a></footer>
+  </div>
+</div>
+<script>
+const fmt = n => new Intl.NumberFormat('zh-CN').format(n);
+const time = ts => ts ? new Date(ts*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '–';
+const CAT_STYLE = {
+  '搜索引擎':{bg:'var(--teal-bg)',color:'#0F6E56',tag:'tag-se',ico:'G',
+    desc:'主流搜索引擎官方爬虫（百度 / 搜狗 / 360 / Google / Bing 等），负责抓取收录。抓得勤是好事，说明页面在被搜索引擎关注。'},
+  'AI 训练':{bg:'var(--warn-bg)',color:'var(--warn)',tag:'tag-ai',ico:'训',
+    desc:'为 AI 大模型采集训练语料的爬虫（GPTBot、CCBot、ClaudeBot、Bytespider 等）。被抓意味着内容可能进入训练数据——决定模型"知道"你，但不直接带来访问。'},
+  'AI 引用':{bg:'var(--teal-bg)',color:'#7B5EA7',tag:'tag-ai',ico:'引',
+    desc:'AI 搜索 / 问答的实时抓取（OAI-SearchBot、PerplexityBot、Claude-User 等）。决定你的内容会不会被 AI 回答引用，是新兴的曝光与流量入口。'},
+  'SEO 工具':{bg:'var(--info-bg)',color:'var(--info)',tag:'tag-tool',ico:'S',
+    desc:'Ahrefs、Semrush、Majestic 等第三方 SEO 分析工具的爬虫。只服务它们自己的付费用户，不带来收录；抓得太凶可在 robots.txt 里屏蔽。'},
+  '社交预览':{bg:'var(--gray-bg)',color:'var(--text-secondary)',tag:'tag-social',ico:'F',
+    desc:'社交平台抓取分享卡片的预览爬虫（Facebook、Twitter 等）。有人分享你的链接时它们会来取标题和缩略图。'},
+  '其他爬虫':{bg:'var(--gray-bg)',color:'var(--text-secondary)',tag:'tag-other',ico:'?',
+    desc:'未在指纹库中收录的爬虫，或小众搜索引擎、存档服务等。可结合 URL 和频率判断是否需要关注。'},
+};
+const CAT_ORDER=['搜索引擎','AI 训练','AI 引用','SEO 工具','社交预览','其他爬虫'];
+const titles={p1:'总览',p2:'爬虫明细',p3:'页面与链接',p4:'异常告警',p5:'设置'};
+document.querySelectorAll('.nav-item[data-p]').forEach(it=>{
+  it.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-item[data-p]').forEach(x=>x.classList.remove('active'));
+    it.classList.add('active');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+    document.getElementById(it.dataset.p).classList.add('on');
+    document.getElementById('pt').textContent=titles[it.dataset.p];
+    window.scrollTo(0,0);
+    refresh();
+  });
+});
+function go(id){document.querySelector('.nav-item[data-p="'+id+'"]').click();}
+async function j(url){const r=await fetch(url);return r.json();}
+// 时间范围：作用于全部页面的统计口径（今日/7天/30天/全部）
+let RANGE='all';
+document.querySelectorAll('#range-seg span').forEach(el=>{
+  el.addEventListener('click',()=>{
+    if(el.dataset.r===RANGE)return;
+    document.querySelectorAll('#range-seg span').forEach(x=>x.classList.remove('on'));
+    el.classList.add('on');
+    RANGE=el.dataset.r;
+    refresh();
+  });
+});
+
+let charts={};
+function drawTrend(tl){
+  const el=document.getElementById('chart-trend');
+  charts.trend=charts.trend||echarts.init(el);
+  const cats=['搜索引擎','AI 训练','AI 引用','SEO 工具','其他爬虫'];
+  const keys=['search','ai_train','ai_cite','seo','other'];
+  const colors=['#1D9E75','#D89A3A','#7B5EA7','#185FA5','#B4B2A9'];
+  charts.trend.setOption({
+    tooltip:{trigger:'axis'},
+    legend:{data:cats,top:0},
+    grid:{left:40,right:16,top:30,bottom:24},
+    xAxis:{type:'category',data:tl.map(p=>new Date(p.t*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit'})+'时')},
+    yAxis:{type:'value'},
+    series:cats.map((c,i)=>({name:c,type:'line',stack:'total',areaStyle:{opacity:.85},smooth:true,symbol:'none',itemStyle:{color:colors[i]},data:tl.map(p=>p[keys[i]])})),
+  },true);
+}
+function drawShare(share){
+  const el=document.getElementById('chart-share');
+  charts.share=charts.share||echarts.init(el);
+  const top=share.slice(0,8);
+  charts.share.setOption({
+    tooltip:{trigger:'item',formatter:'{b}: {c} ({d}%)'},
+    series:[{type:'pie',radius:['42%','72%'],center:['50%','52%'],
+      label:{fontSize:11,formatter:'{b}\n{d}%'},
+      data:top.map(s=>({name:s.name,value:s.requests,
+        itemStyle:{color:({'搜索引擎':'#1D9E75','AI 训练':'#D89A3A','AI 引用':'#7B5EA7','SEO 工具':'#185FA5'})[s.category]||'#B4B2A9'}}))}],
+  },true);
+}
+
+async function refresh(){
+  try{
+    const [meta,ov,bots,urls,anoms,heat]=await Promise.all([
+      j('/api/meta'),
+      j('/api/overview?range='+RANGE),j('/api/bots?range='+RANGE),j('/api/urls?range='+RANGE),
+      j('/api/anomalies?range='+RANGE),j('/api/heatmap?range='+RANGE)
+    ]);
+    if(meta.entries===0){document.getElementById('empty').style.display='block';return;}
+    document.getElementById('empty').style.display='none';
+    // header
+    const live=meta.mode==='live';
+    document.getElementById('live-dot').className='dot '+(live?'g':'a');
+    document.getElementById('live-text').textContent=live?'实时监控中 · '+meta.format:'一次性分析 · '+meta.format;
+    // 总览
+    document.getElementById('m-req').textContent=fmt(ov.total-ov.human);
+    document.getElementById('m-total').textContent='总请求 '+fmt(ov.total);
+    document.getElementById('m-bots').textContent=ov.bots;
+    const cats={};ov.share.forEach(s=>{cats[s.category]=(cats[s.category]||0)+1});
+    document.getElementById('m-bots-sub').textContent=Object.entries(cats).map(([k,v])=>k+' '+v).join(' · ')||'–';
+    document.getElementById('m-urls').textContent=fmt(ov.urls);
+    document.getElementById('m-urls-sub').textContent=ov.last_seen?'最近抓取 '+time(ov.last_seen):'';
+    document.getElementById('m-anom').textContent=ov.anomaly_count;
+    document.getElementById('m-anom-sub').textContent=ov.anomaly_count?'需要关注':'一切正常';
+    drawTrend(ov.timeline);
+    drawShare(ov.share);
+    document.getElementById('top-urls').innerHTML='<tr><th>URL</th><th class="r">抓取次数</th><th class="r">主要来源</th></tr>'+
+      ov.top_urls.map(u=>'<tr><td class="mono">'+esc(u.url)+'</td><td class="r">'+fmt(u.requests)+'</td><td class="r">'+esc(u.top_bot||'–')+'</td></tr>').join('');
+    document.getElementById('anom-strip').style.display=ov.anomaly_count?'block':'none';
+    if(anoms.length){document.getElementById('anom-strip-text').textContent=anoms[0].summary;}
+    document.getElementById('alert-badge').style.display=ov.anomaly_count?'inline-block':'none';
+    document.getElementById('alert-badge').textContent=ov.anomaly_count;
+    // 爬虫明细：按类别分组渲染（组头带类别说明，组内按请求量排序的卡片）
+    function botCard(b){
+      const st=CAT_STYLE[b.category]||CAT_STYLE['其他爬虫'];
+      const tot=b.s2xx+b.s3xx+b.s4xx+b.s5xx||1;
+      const pct=x=>(x*100/tot).toFixed(0);
+      return '<div class="bot-card"><div class="bot-head"><div class="bot-ico" style="background:'+st.bg+';color:'+st.color+'">'+st.ico+'</div><div><div class="bot-name">'+esc(b.name)+'</div></div></div>'+
+      '<div class="bot-stats"><span><b>'+fmt(b.requests)+'</b>请求数</span><span><b>'+fmt(b.urls)+'</b>URL 数</span><span><b>'+time(b.last_seen)+'</b>最近抓取</span></div>'+
+      '<div class="codebar"><div style="width:'+pct(b.s2xx)+'%;background:#5B9E3D"></div><div style="width:'+pct(b.s4xx)+'%;background:#C74E4E"></div><div style="width:'+(100-pct(b.s2xx)-pct(b.s4xx))+'%;background:#D89A3A"></div></div>'+
+      '<div class="codelegend"><span>2xx · '+pct(b.s2xx)+'%</span><span>4xx · '+pct(b.s4xx)+'%</span><span>其他 · '+(100-pct(b.s2xx)-pct(b.s4xx))+'%</span></div></div>';
+    }
+    document.getElementById('bot-groups').innerHTML=CAT_ORDER.map(cat=>{
+      const list=bots.filter(b=>b.category===cat||(cat==='其他爬虫'&&!CAT_STYLE[b.category]));
+      if(!list.length)return '';
+      const st=CAT_STYLE[cat];
+      const req=list.reduce((s,b)=>s+b.requests,0);
+      return '<div class="cat-group"><div class="cat-head"><span class="cat-ico" style="background:'+st.bg+';color:'+st.color+'">'+st.ico+'</span><span class="cat-name">'+cat+'</span><span class="cat-desc">'+st.desc+'</span><span class="cat-num">'+list.length+' 种 · '+fmt(req)+' 次请求</span></div>'+
+        '<div class="bot-grid">'+list.map(botCard).join('')+'</div></div>';
+    }).join('')||'<div class="hint" style="padding:20px;text-align:center">尚未识别到爬虫流量。</div>';
+    // URL 表
+    document.getElementById('url-table').innerHTML='<tr><th>URL</th><th class="r">抓取次数</th><th class="r">主要来源</th><th class="r">404</th><th class="r">最近抓取</th></tr>'+
+      urls.map(u=>'<tr><td class="mono">'+esc(u.url)+'</td><td class="r">'+fmt(u.requests)+'</td><td class="r">'+esc(u.top_bot||'–')+'</td><td class="r"'+(u.not_found?' style="color:var(--danger)"':'')+'>'+(u.not_found?fmt(u.not_found):'–')+'</td><td class="r">'+time(u.last_seen)+'</td></tr>').join('');
+    // 热力图
+    const h=heat;
+    let html='<div></div>'+h.labels.map(()=>'<div style="text-align:center"></div>').join('');
+    html='<div class="lab"></div>'+Array.from({length:24},(_,i)=>'<div style="text-align:center">'+(i%2===0?i:'')+'</div>').join('');
+    const max=Math.max(1,...h.matrix.flat());
+    h.labels.forEach((lab,i)=>{
+      html+='<div class="lab mono" style="font-size:11px">'+esc(lab)+'</div>';
+      html+=h.matrix[i].map(v=>{
+        const t=v/max;
+        const bg=t===0?'var(--gray-bg)':'rgba(29,158,117,'+(0.12+t*0.78).toFixed(2)+')';
+        return '<div class="cell" style="background:'+bg+'" title="'+esc(lab)+' '+v+' 次"></div>';
+      }).join('');
+    });
+    document.getElementById('heat').style.gridTemplateColumns='110px repeat(24,1fr)';
+    document.getElementById('heat').innerHTML=html;
+    // 告警
+    document.getElementById('alert-list').innerHTML=anoms.length?anoms.map(a=>
+      '<div class="alert'+(a.severity==='high'?'':' medium')+'"><span class="dot '+(a.severity==='high'?'r':'a')+'" style="margin-top:5px"></span><div style="flex:1"><div class="t">'+esc(a.kind)+' <span class="hint">· IP '+esc(a.ip)+' · '+time(a.first)+' ~ '+time(a.last)+'</span></div><div class="d">'+esc(a.summary)+'</div></div></div>'
+    ).join(''):'<div class="hint" style="padding:20px;text-align:center">当前没有检测到异常事件。</div>';
+    // 设置
+    document.getElementById('s-file').textContent=meta.file;
+    document.getElementById('s-fmt').textContent=meta.format;
+    document.getElementById('s-mode').textContent=meta.mode==='live'?'tail 实时监控（每 5 秒）':'一次性分析（--no-monitor）';
+    document.getElementById('s-entries').textContent=fmt(meta.entries);
+    document.getElementById('s-errors').textContent=fmt(meta.errors);
+    document.getElementById('s-offset').textContent=fmt(meta.bytes_read)+' / '+fmt(meta.file_size)+' 字节';
+  }catch(e){console.error(e);}
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+refresh();
+setInterval(refresh,10000);
+window.addEventListener('resize',()=>{Object.values(charts).forEach(c=>c.resize());});
+</script>
+</body>
+</html>
