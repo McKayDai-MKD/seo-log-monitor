@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "Self-hosted crawler access monitor: who crawled which URLs, when. Single binary, no database."
 license = "MIT"
-repository = "https://gitee.com/mk-service/seo-log-monitor"
+repository = "https://github.com/McKayDai-MKD/seo-log-monitor"
 keywords = ["seo", "nginx", "crawler", "log-analyzer", "dashboard"]
 categories = ["command-line-utilities", "web-programming"]
 
