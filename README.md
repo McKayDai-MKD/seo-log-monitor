@@ -26,6 +26,26 @@
 
 Linux / macOS 用户请自行编译（见下节），或等待后续版本的对应平台构建。
 
+## 工作原理
+
+```mermaid
+flowchart LR
+    A["nginx access.log<br/>combined / JSON lines"] --> B["parser.rs<br/>格式自动识别"]
+    B --> C["ua.rs<br/>爬虫指纹分类"]
+    C --> D["aggregate.rs<br/>按爬虫 / 小时 / URL / 状态码聚合"]
+    D --> E["告警规则<br/>伪装爬虫 · 高频 404"]
+    D --> F["web.rs<br/>内嵌 HTML + ECharts"]
+    E --> F
+    F --> G["浏览器 localhost:8080"]
+```
+
+告警判定写在 `aggregate.rs` 里，两条规则：
+
+- **伪装爬虫**：UA 自称 Googlebot/Bingbot 等主流爬虫，但该 IP 的 404 次数 ≥ 20 且占比 > 20%
+- **高频 404**：单个 IP 在统计范围内 404 ≥ 100
+
+前者比后者重要——真正的搜索爬虫很少大量撞 404，撞的多的多半是扫描器套了个假 UA。
+
 ## 为什么是它
 
 | | CrawlSEO 等面板方案 | seo-log-monitor |
