@@ -22,7 +22,7 @@
 
 ## 下载
 
-到 [Releases](https://gitee.com/daibinhua/seo-log-monitor/releases) 页面下载单个可执行文件（当前提供 Windows x64），无需安装任何依赖。
+到 [Releases](https://github.com/McKayDai-MKD/seo-log-monitor/releases) 页面下载单个可执行文件（当前提供 Windows x64），无需安装任何依赖。
 
 Linux / macOS 用户请自行编译（见下节），或等待后续版本的对应平台构建。
 
